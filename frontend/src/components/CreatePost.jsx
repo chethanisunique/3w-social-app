@@ -13,6 +13,8 @@ export default function CreatePost({ inputRef, onCreated }) {
   const [preview, setPreview] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  // True while a chosen photo is being resized; posting then would drop it.
+  const [preparing, setPreparing] = useState(false);
 
   // Temporary URL for showing the chosen image before it is uploaded.
   useEffect(() => {
@@ -27,12 +29,15 @@ export default function CreatePost({ inputRef, onCreated }) {
     event.target.value = ''; // allows picking the same file again
     if (!file) return;
     setError('');
+    setPreparing(true);
     try {
       const compressed = await compressImage(file);
       if (compressed.size > 2 * 1024 * 1024) throw new Error('Image must be 2 MB or smaller.');
       setImage(compressed);
     } catch (err) {
       setError(err.message.includes('2 MB') ? err.message : 'That file is not a supported image.');
+    } finally {
+      setPreparing(false);
     }
   }
 
@@ -103,8 +108,8 @@ export default function CreatePost({ inputRef, onCreated }) {
           type="submit"
           variant="contained"
           endIcon={<SendRoundedIcon />}
-          loading={busy}
-          disabled={!text.trim() && !image}
+          loading={busy || preparing}
+          disabled={preparing || (!text.trim() && !image)}
         >
           Post
         </Button>
